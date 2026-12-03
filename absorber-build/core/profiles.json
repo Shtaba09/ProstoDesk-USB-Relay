@@ -1,0 +1,58 @@
+{
+  "profiles": [
+    {
+      "name": "ET-2800",
+      "aliases": ["ET-2801", "ET-2803", "ET-2805", "ET-2820"],
+      "vendor": "EPSON",
+      "read_key": [74, 54],
+      "write_key": "Maribaya",
+      "waste": {
+        "Main waste": {"addresses": [48,49,47], "divider": 63.46},
+        "Borderless waste": {"addresses": [50,51,47], "divider": 34.16},
+        "Third waste": {"addresses": [252,253,254], "divider": 13.0}
+      },
+      "reset": {"28":0,"47":0,"48":0,"49":0,"50":0,"51":0,"52":0,"53":0,"54":94,"55":94,"252":0,"253":0,"254":0,"255":94},
+      "notes": "ET-2820 uses the ET-2800 reset/key family in the initial verified profile."
+    },
+    {
+      "name": "ET-2812",
+      "aliases": ["ET-2811", "ET-2813", "ET-2814", "ET-2815", "ET-2816", "ET-2818"],
+      "vendor": "EPSON",
+      "read_key": [74, 54],
+      "write_key": "Maribaya",
+      "waste": {
+        "Main waste": {"addresses": [48,49,47], "divider": 63.46},
+        "Borderless waste": {"addresses": [50,51,47], "divider": 34.16},
+        "Third waste": {"addresses": [252,253,254], "divider": 13.0}
+      },
+      "reset": {"28":0,"47":0,"48":0,"49":0,"50":0,"51":0,"52":0,"53":0,"54":94,"55":94,"252":0,"253":0,"254":0,"255":94},
+      "commit_and_mask": {"256":254},
+      "notes": "Some ET-2812-family firmware needs completion bit 0 at EEPROM 0x100 cleared after reset."
+    },
+    {
+      "name": "ET-2750",
+      "aliases": ["ET-2751", "ET-2756", "ET-2760"],
+      "vendor": "EPSON",
+      "read_key": [73, 8],
+      "write_key": "Arantifo",
+      "waste": {
+        "Main waste": {"addresses": [48,49,47], "divider": 109.13},
+        "Borderless waste": {"addresses": [50,51,47], "divider": 16.31}
+      },
+      "reset": {"28":0,"47":0,"48":0,"49":0,"50":0,"51":0,"52":0,"53":0,"54":94,"55":94},
+      "notes": "Profile based on documented Epson EPSON-CTRL EEPROM layout."
+    },
+    {
+      "name": "ET-2600",
+      "aliases": ["ET-2650", "L395"],
+      "vendor": "EPSON",
+      "read_key": [16, 8],
+      "write_key": "Sinabung",
+      "waste": {
+        "Main waste": {"addresses": [24,25,30], "divider": 62.06}
+      },
+      "reset": {"24":0,"25":0,"28":0,"29":0,"30":0,"46":94},
+      "notes": "Older EcoTank family profile."
+    }
+  ]
+}
