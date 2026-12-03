@@ -142,7 +142,7 @@ namespace AbsorberServiceTool
             var sub = new Label
             {
                 AutoSize = true,
-                Text = ".NET Framework 4.8 • Epson USB / EPSON-CTRL / D4",
+                Text = ".NET Framework 4.8 • Epson reset / EPSON-CTRL / D4 • Canon detection",
                 Font = new Font("Segoe UI", 9F),
                 ForeColor = Muted,
                 Location = new Point(5, 43)
@@ -431,6 +431,17 @@ namespace AbsorberServiceTool
             finally { if (manageBusy) SetBusy(false, "Готово"); }
         }
 
+        private static bool IsEpsonDevice(PrinterDevice d)
+        {
+            if (d == null) return false;
+            if (string.Equals(d.Manufacturer, "EPSON", StringComparison.OrdinalIgnoreCase)) return true;
+            if (!string.IsNullOrWhiteSpace(d.Path) && d.Path.IndexOf("vid_04b8", StringComparison.OrdinalIgnoreCase) >= 0) return true;
+            return !string.IsNullOrWhiteSpace(d.Commands) &&
+                   (d.Commands.IndexOf("ESCPL2", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    d.Commands.IndexOf("D4", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                    d.Commands.IndexOf("ESCPR", StringComparison.OrdinalIgnoreCase) >= 0);
+        }
+
         private void UpdateSelectedDeviceUi()
         {
             var d = SelectedDevice;
@@ -442,8 +453,19 @@ namespace AbsorberServiceTool
             _modelValue.Text = string.IsNullOrWhiteSpace(d.Model) ? "—" : d.Model;
             _profileValue.Text = d.Supported ? d.Profile : "Не визначено";
             _protocolValue.Text = string.IsNullOrWhiteSpace(d.Commands) ? "—" : d.Commands;
-            _supportValue.Text = d.Supported ? "Підтримується" : "Тільки визначення / читання без reset-профілю";
-            _supportValue.ForeColor = d.Supported ? Good : Warn;
+            bool isEpson = IsEpsonDevice(d);
+            if (!isEpson)
+            {
+                _supportValue.Text = string.Equals(d.Manufacturer, "CANON", StringComparison.OrdinalIgnoreCase)
+                    ? "Canon визначено • reset backend ще не доданий"
+                    : "Виробник визначений • reset не підтримується";
+                _supportValue.ForeColor = Warn;
+            }
+            else
+            {
+                _supportValue.Text = d.Supported ? "Підтримується" : "Epson визначено • reset-профіль відсутній";
+                _supportValue.ForeColor = d.Supported ? Good : Warn;
+            }
             if (d.Supported)
             {
                 int idx = _profileBox.FindStringExact(d.Profile);
@@ -456,10 +478,16 @@ namespace AbsorberServiceTool
         {
             var d = SelectedDevice;
             bool manual = _profileBox.SelectedIndex > 0;
-            _resetButton.Enabled = !_isBusy && d != null && (d.Supported || manual);
+            bool isEpson = d != null && IsEpsonDevice(d);
+            _resetButton.Enabled = !_isBusy && d != null && isEpson && (d.Supported || manual);
             _readButton.Enabled = !_isBusy && d != null;
-            _dumpButton.Enabled = !_isBusy && d != null && (d.Supported || manual);
-            if (manual && d != null && !d.Supported)
+            _dumpButton.Enabled = !_isBusy && d != null && isEpson && (d.Supported || manual);
+            if (d != null && !isEpson)
+            {
+                _warning.Text = "Для цього виробника EEPROM/reset backend ще не реалізований. Epson-профілі заблоковано.";
+                _warning.ForeColor = Warn;
+            }
+            else if (manual && d != null && !d.Supported)
             {
                 _warning.Text = "УВАГА: профіль вибрано вручну. Запис EEPROM може пошкодити конфігурацію несумісної моделі.";
                 _warning.ForeColor = Danger;
