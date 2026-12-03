@@ -1,0 +1,52 @@
+name: Build Absorber Service Tool net48
+
+on:
+  push:
+    branches: [ absorber-winforms-net48-build ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Go
+        uses: actions/setup-go@v5
+        with:
+          go-version: '1.23.x'
+
+      - name: Build USB core
+        shell: pwsh
+        run: |
+          Push-Location absorber-build/core
+          go build -trimpath -ldflags "-s -w -H=windowsgui" -o ..\AbsorberServiceCore.exe .
+          Pop-Location
+
+      - name: Build .NET Framework 4.8 WinForms EXE
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $csc = "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          if (!(Test-Path $csc)) { throw "csc.exe not found: $csc" }
+          New-Item -ItemType Directory -Force absorber-build\out | Out-Null
+          & $csc /nologo /target:winexe /platform:x64 /optimize+ /utf8output `
+            /out:absorber-build\out\AbsorberServiceTool.exe `
+            /reference:System.dll /reference:System.Core.dll /reference:System.Drawing.dll /reference:System.Windows.Forms.dll `
+            /resource:absorber-build\AbsorberServiceCore.exe,AbsorberServiceCore.exe `
+            absorber-build\gui\Program.cs absorber-build\gui\Models.cs absorber-build\gui\CoreRunner.cs absorber-build\gui\MainForm.cs absorber-build\gui\AssemblyInfo.cs
+          if ($LASTEXITCODE -ne 0) { throw "csc failed with exit code $LASTEXITCODE" }
+          Copy-Item absorber-build\gui\App.config absorber-build\out\AbsorberServiceTool.exe.config
+
+      - name: Verify PE and files
+        shell: pwsh
+        run: |
+          Get-Item absorber-build\out\AbsorberServiceTool.exe | Format-List Name,Length,LastWriteTime
+          Get-FileHash absorber-build\out\AbsorberServiceTool.exe -Algorithm SHA256
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: AbsorberServiceTool-net48-win64
+          path: absorber-build/out/*
+          if-no-files-found: error
