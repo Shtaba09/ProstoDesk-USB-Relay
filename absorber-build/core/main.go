@@ -12,7 +12,24 @@ import (
 	"time"
 )
 
-const version = "0.1.0"
+const version = "0.2.0"
+
+func detectVendor(di DeviceInfo) string {
+	p := strings.ToLower(di.Path)
+	m := strings.ToUpper(strings.TrimSpace(di.Manufacturer))
+	c := strings.ToUpper(di.Commands)
+	model := strings.ToUpper(di.Model)
+	if strings.Contains(p, "vid_04b8") || strings.Contains(m, "EPSON") || strings.Contains(c, "ESCPL2") || strings.Contains(c, "D4") || strings.Contains(c, "ESCPR") {
+		return "EPSON"
+	}
+	if strings.Contains(p, "vid_04a9") || strings.Contains(m, "CANON") || strings.Contains(c, "BJRASTER") || strings.HasPrefix(model, "G30") {
+		return "CANON"
+	}
+	if m != "" {
+		return m
+	}
+	return "UNKNOWN"
+}
 
 type backupFile struct {
 	Model   string         `json:"model"`
@@ -37,7 +54,7 @@ func main() {
 	flag.StringVar(&profilePath, "profile-db", "", "external profiles JSON")
 	flag.StringVar(&showPacket, "show-packet", "", "show factory read/write packets for address, e.g. 0x30")
 	flag.Parse()
-	fmt.Printf("Absorber Service Tool %s — Epson EPSON-CTRL/D4\n", version)
+	fmt.Printf("Absorber Service Tool %s — printer absorber service\n", version)
 	fmt.Println("Maintenance note: reset the counter only after servicing/replacing the physical waste-ink pad.")
 	ps, err := loadProfiles(profilePath)
 	if err != nil {
@@ -64,6 +81,7 @@ func main() {
 		fatal(fmt.Errorf("device index %d out of range", devIdx))
 	}
 	di := devs[devIdx]
+	vendor := detectVendor(di)
 	autoModel := di.Model
 	if model == "" {
 		model = autoModel
@@ -72,6 +90,14 @@ func main() {
 	fmt.Printf("Device: [%d] %s\n", devIdx, di.Path)
 	if di.Manufacturer != "" || di.Model != "" {
 		fmt.Printf("IEEE1284: MFG=%s  MDL=%s  CMD=%s\n", di.Manufacturer, di.Model, di.Commands)
+	}
+	fmt.Printf("Vendor: %s\n", vendor)
+	if vendor != "EPSON" {
+		fmt.Printf("%s printer identified. Epson EPSON-CTRL/EEPROM operations are disabled for this device.\n", vendor)
+		if vendor == "CANON" {
+			fmt.Println("Canon identification works; Canon waste-counter backend is not installed yet.")
+		}
+		return
 	}
 	if p == nil {
 		fmt.Printf("Model '%s' identified, but no safe reset profile is installed.\n", model)
@@ -130,12 +156,20 @@ func printDevices(ds []DeviceInfo, ps []Profile) {
 		return
 	}
 	for i, d := range ds {
+		vendor := detectVendor(d)
 		p := matchProfile(ps, d.Model)
+		if vendor != "EPSON" {
+			p = nil
+		}
 		sup := "profile: none"
 		if p != nil {
 			sup = "profile: " + p.Name
 		}
-		fmt.Printf("[%d] %s\n    %s %s | %s\n    %s\n", i, d.Manufacturer, d.Model, sup, d.Commands, d.Path)
+		name := strings.TrimSpace(d.Manufacturer)
+		if name == "" {
+			name = vendor
+		}
+		fmt.Printf("[%d] %s\n    %s %s | %s\n    %s\n", i, name, d.Model, sup, d.Commands, d.Path)
 	}
 }
 func showInfo(ep *D4, p *Profile) error {
